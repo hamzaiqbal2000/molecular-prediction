@@ -1,9 +1,0 @@
-# For task1_training.ipynb (local / notebook use)
-torch
-torch_geometric
-rdkit
-scikit-learn
-matplotlib
-jupyter
-numpy
-pandas
