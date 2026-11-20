@@ -1,0 +1,11 @@
+streamlit>=1.50
+pandas
+numpy
+plotly
+# Task 1 notebook
+torch
+torch_geometric
+rdkit
+scikit-learn
+matplotlib
+jupyter
