@@ -1,4 +1,6 @@
 # Run with:  streamlit run app.py
+import os
+
 import pandas as pd
 import plotly.express as px
 import streamlit as st
@@ -47,6 +49,32 @@ with right:
     fig = px.scatter(df, x=prop, y="logS", hover_name="name", hover_data=["smiles"], opacity=0.6)
     st.plotly_chart(fig)
 
-# 4. The table
-st.subheader("Data")
-st.dataframe(df)
+# 4. Model comparison (results saved by task1_training.ipynb; nothing is trained here)
+st.header("Model comparison")
+
+if os.path.exists("results/summary.csv") and os.path.exists("results/curves.csv"):
+    summary = pd.read_csv("results/summary.csv")
+    curves = pd.read_csv("results/curves.csv")
+
+    best = summary.loc[summary["val_rmse"].idxmin()]
+    st.write(f"Lowest validation RMSE: **{best['model']}** ({best['val_rmse']:.3f} log S)")
+
+    left, right = st.columns(2)
+
+    with left:
+        st.subheader("Learning curves")
+        which = st.radio("Show", ["val_rmse", "train_rmse"], horizontal=True,
+                         format_func={"val_rmse": "Validation", "train_rmse": "Train"}.get)
+        fig = px.line(curves, x="epoch", y=which, color="model",
+                      labels={which: "RMSE (log S)", "epoch": "Epoch", "model": "Model"})
+        st.plotly_chart(fig)
+
+    with right:
+        st.subheader("Final test error (lower is better)")
+        fig = px.bar(summary, x="model", y="test_rmse", text_auto=".3f",
+                     labels={"test_rmse": "Test RMSE (log S)", "model": "Model"})
+        st.plotly_chart(fig)
+
+    st.dataframe(summary.round(3), hide_index=True)
+else:
+    st.info("No results yet. Run task1_training.ipynb to create the results folder.")
