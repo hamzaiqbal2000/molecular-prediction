@@ -1,0 +1,196 @@
+{
+  "explainer": "GNNExplainer",
+  "library": "torch_geometric.explain",
+  "model": {
+    "name": "ResGatedGraphConvRegression (shared setting)",
+    "checkpoint": "esol_gnn/reference/best_model.pt",
+    "config": {
+      "num_node_features": 11,
+      "num_edge_features": 1,
+      "dim": 32,
+      "num_layers": 3,
+      "dropout": 0.15
+    },
+    "node_features": [
+      "AtomicNum=6",
+      "AtomicNum=7",
+      "AtomicNum=8",
+      "AtomicNum=9",
+      "AtomicNum=15",
+      "AtomicNum=16",
+      "AtomicNum=17",
+      "AtomicNum=35",
+      "AtomicNum=53",
+      "TotalNumHs",
+      "FormalCharge"
+    ],
+    "edge_features": [
+      "bond_type"
+    ],
+    "rmse": {
+      "train": 0.4383407791535923,
+      "validation": 0.8771624371040889,
+      "test": 0.9339507704236588
+    }
+  },
+  "split": {
+    "type": "deepchem_scaffold",
+    "seed": 42,
+    "sizes": {
+      "train": 902,
+      "validation": 113,
+      "test": 113
+    }
+  },
+  "explainer_settings": {
+    "epochs": 500,
+    "lr": 0.05,
+    "node_feat_size": 0.03,
+    "other_coefficients": "library defaults",
+    "explanation_type": "model",
+    "node_mask_type": "attributes",
+    "edge_mask_type": null,
+    "model_config": {
+      "mode": "regression",
+      "task_level": "graph",
+      "return_type": "raw"
+    }
+  },
+  "settings_search": {
+    "molecules": "30 validation molecules (random, seed 0)",
+    "rule": "mean residual <= max_residual, then largest spread of the atom scores",
+    "max_residual": 0.05,
+    "grid": [
+      {
+        "epochs": 200,
+        "lr": 0.01,
+        "size_penalty": 1.0,
+        "residual": 0.1313,
+        "spread": 0.0846000016,
+        "mean_score": 0.3486000001,
+        "sec_per_molecule": 0.3572
+      },
+      {
+        "epochs": 200,
+        "lr": 0.01,
+        "size_penalty": 0.1,
+        "residual": 0.1104,
+        "spread": 0.0808999985,
+        "mean_score": 0.4508999884,
+        "sec_per_molecule": 0.3681
+      },
+      {
+        "epochs": 200,
+        "lr": 0.01,
+        "size_penalty": 0.03,
+        "residual": 0.11,
+        "spread": 0.0782999992,
+        "mean_score": 0.4837000072,
+        "sec_per_molecule": 0.2473
+      },
+      {
+        "epochs": 200,
+        "lr": 0.05,
+        "size_penalty": 1.0,
+        "residual": 0.0834,
+        "spread": 0.1061000004,
+        "mean_score": 0.1825000048,
+        "sec_per_molecule": 0.29
+      },
+      {
+        "epochs": 200,
+        "lr": 0.05,
+        "size_penalty": 0.1,
+        "residual": 0.0509,
+        "spread": 0.1264999956,
+        "mean_score": 0.3122000098,
+        "sec_per_molecule": 0.2355
+      },
+      {
+        "epochs": 200,
+        "lr": 0.05,
+        "size_penalty": 0.03,
+        "residual": 0.0492,
+        "spread": 0.1556999981,
+        "mean_score": 0.4070000052,
+        "sec_per_molecule": 0.2363
+      },
+      {
+        "epochs": 500,
+        "lr": 0.01,
+        "size_penalty": 1.0,
+        "residual": 0.0915,
+        "spread": 0.1030000001,
+        "mean_score": 0.2345999926,
+        "sec_per_molecule": 0.5054
+      },
+      {
+        "epochs": 500,
+        "lr": 0.01,
+        "size_penalty": 0.1,
+        "residual": 0.0647,
+        "spread": 0.1093999967,
+        "mean_score": 0.3643000126,
+        "sec_per_molecule": 0.4814
+      },
+      {
+        "epochs": 500,
+        "lr": 0.01,
+        "size_penalty": 0.03,
+        "residual": 0.0632,
+        "spread": 0.1194000021,
+        "mean_score": 0.4242999852,
+        "sec_per_molecule": 0.4959
+      },
+      {
+        "epochs": 500,
+        "lr": 0.05,
+        "size_penalty": 1.0,
+        "residual": 0.079,
+        "spread": 0.1246000007,
+        "mean_score": 0.1412999928,
+        "sec_per_molecule": 0.4913
+      },
+      {
+        "epochs": 500,
+        "lr": 0.05,
+        "size_penalty": 0.1,
+        "residual": 0.0447,
+        "spread": 0.1503999978,
+        "mean_score": 0.2146999985,
+        "sec_per_molecule": 0.4875
+      },
+      {
+        "epochs": 500,
+        "lr": 0.05,
+        "size_penalty": 0.03,
+        "residual": 0.0431,
+        "spread": 0.2128999978,
+        "mean_score": 0.3336000144,
+        "sec_per_molecule": 0.486
+      }
+    ]
+  },
+  "seed": 0,
+  "mask_residual": "absolute difference between the prediction with the learned mask and the original prediction",
+  "residual_warning": 0.1,
+  "atom_score": "mean of the feature mask over the non-zero features of the atom (score_sum is the sum)",
+  "fidelity": {
+    "fraction": 0.2,
+    "masking": "features of the selected atoms set to zero, bonds unchanged",
+    "fid_plus": "absolute change of the prediction when the top atoms are masked",
+    "fid_minus": "absolute change of the prediction when all other atoms are masked",
+    "random_sets": 30,
+    "random_seed": 0,
+    "min_atoms": 5
+  },
+  "bond_masks": "separate run on the test molecules, shown in the notebook only",
+  "colour_scale": "YlOrRd, fixed from 0 to 1",
+  "versions": {
+    "python": "3.13.9",
+    "torch": "2.11.0",
+    "torch_geometric": "2.8.1",
+    "rdkit": "2026.09.2",
+    "numpy": "2.3.5"
+  }
+}
