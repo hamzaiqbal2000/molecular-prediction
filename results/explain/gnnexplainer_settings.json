@@ -68,7 +68,7 @@
         "residual": 0.1313,
         "spread": 0.0846000016,
         "mean_score": 0.3486000001,
-        "sec_per_molecule": 0.3572
+        "sec_per_molecule": 0.2074
       },
       {
         "epochs": 200,
@@ -77,7 +77,7 @@
         "residual": 0.1104,
         "spread": 0.0808999985,
         "mean_score": 0.4508999884,
-        "sec_per_molecule": 0.3681
+        "sec_per_molecule": 0.2153
       },
       {
         "epochs": 200,
@@ -86,7 +86,7 @@
         "residual": 0.11,
         "spread": 0.0782999992,
         "mean_score": 0.4837000072,
-        "sec_per_molecule": 0.2473
+        "sec_per_molecule": 0.1911
       },
       {
         "epochs": 200,
@@ -95,7 +95,7 @@
         "residual": 0.0834,
         "spread": 0.1061000004,
         "mean_score": 0.1825000048,
-        "sec_per_molecule": 0.29
+        "sec_per_molecule": 0.1888
       },
       {
         "epochs": 200,
@@ -104,7 +104,7 @@
         "residual": 0.0509,
         "spread": 0.1264999956,
         "mean_score": 0.3122000098,
-        "sec_per_molecule": 0.2355
+        "sec_per_molecule": 0.1898
       },
       {
         "epochs": 200,
@@ -113,7 +113,7 @@
         "residual": 0.0492,
         "spread": 0.1556999981,
         "mean_score": 0.4070000052,
-        "sec_per_molecule": 0.2363
+        "sec_per_molecule": 0.191
       },
       {
         "epochs": 500,
@@ -122,7 +122,7 @@
         "residual": 0.0915,
         "spread": 0.1030000001,
         "mean_score": 0.2345999926,
-        "sec_per_molecule": 0.5054
+        "sec_per_molecule": 0.4693
       },
       {
         "epochs": 500,
@@ -131,7 +131,7 @@
         "residual": 0.0647,
         "spread": 0.1093999967,
         "mean_score": 0.3643000126,
-        "sec_per_molecule": 0.4814
+        "sec_per_molecule": 0.4737
       },
       {
         "epochs": 500,
@@ -140,7 +140,7 @@
         "residual": 0.0632,
         "spread": 0.1194000021,
         "mean_score": 0.4242999852,
-        "sec_per_molecule": 0.4959
+        "sec_per_molecule": 0.4754
       },
       {
         "epochs": 500,
@@ -149,7 +149,7 @@
         "residual": 0.079,
         "spread": 0.1246000007,
         "mean_score": 0.1412999928,
-        "sec_per_molecule": 0.4913
+        "sec_per_molecule": 0.4698
       },
       {
         "epochs": 500,
@@ -158,7 +158,7 @@
         "residual": 0.0447,
         "spread": 0.1503999978,
         "mean_score": 0.2146999985,
-        "sec_per_molecule": 0.4875
+        "sec_per_molecule": 0.4774
       },
       {
         "epochs": 500,
@@ -167,7 +167,7 @@
         "residual": 0.0431,
         "spread": 0.2128999978,
         "mean_score": 0.3336000144,
-        "sec_per_molecule": 0.486
+        "sec_per_molecule": 0.4589
       }
     ]
   },
@@ -183,6 +183,29 @@
     "random_sets": 30,
     "random_seed": 0,
     "min_atoms": 5
+  },
+  "stability": {
+    "criterion": "repeated-run stability",
+    "seeds": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "molecules": "test molecules with at least 5 atoms",
+    "rank_agreement": "mean Spearman correlation of the atom scores over all seed pairs",
+    "top_overlap": "mean Jaccard overlap of the top 20% atoms over all seed pairs",
+    "chance_baseline": "the same two measures on uniform random scores, seed 0",
+    "fid_plus_sd": "spread of Fidelity+ over the seeds, per molecule",
+    "summary": {
+      "score_sd": 0.0753,
+      "rank_agreement": 0.748,
+      "rank_chance": -0.0086,
+      "top_overlap": 0.4867,
+      "top_overlap_chance": 0.123,
+      "fid_plus_sd": 0.219
+    }
   },
   "bond_masks": "separate run on the test molecules, shown in the notebook only",
   "colour_scale": "YlOrRd, fixed from 0 to 1",

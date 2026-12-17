@@ -72,6 +72,14 @@ def load_explanations(prefix):
     return molecules, atoms, settings
 
 
+def load_stability(prefix):
+    # optional: written by the second-criterion section of the notebook
+    path = f"{EXPLAIN_DIR}/{prefix}_stability.csv"
+    if not os.path.exists(path):
+        return None
+    return _read_predictions(path, os.path.getmtime(path))
+
+
 def selected_names_from_event(event) -> list[str]:
     if event is None:
         return []
@@ -321,12 +329,14 @@ def render_explainers():
 
     prefix = next(iter(found))
     molecules, atoms, settings = load_explanations(prefix)
+    stability = load_stability(prefix)
 
     split = settings["split"]
     fid = settings["fidelity"]
     percent = round(100 * fid["fraction"])
     min_atoms = fid["min_atoms"]
     residual_warning = settings.get("residual_warning", 0.1)
+    seeds = settings.get("stability", {}).get("seeds", [])
 
     split_choice = st.multiselect(
         "Split",
@@ -337,6 +347,9 @@ def render_explainers():
     )
     view = molecules[molecules["split"].isin(split_choice)].copy()
     scored = view[(view["n_atoms"] >= min_atoms) & view["fid_plus"].notna()]
+    if stability is not None:
+        # the stability run only covers part of the molecules, so the columns can be empty
+        scored = scored.merge(stability.drop(columns="n_atoms"), on="row_index", how="left")
 
     if scored.empty:
         st.warning("No molecules in the selected split(s).")
@@ -367,14 +380,14 @@ def render_explainers():
     if st.session_state.get("explain_pick") not in names:
         st.session_state["explain_pick"] = next(iter(names))   # largest |error| in the view
     seen = st.session_state.setdefault("explain_seen", {})
-    for chart_key in ("explain_fid_plus", "explain_fid_minus", "explain_err"):
+    for chart_key in ("explain_fid_plus", "explain_fid_minus", "explain_err", "explain_stability"):
         clicked = clicked_row(chart_key)
         if clicked is not None and clicked != seen.get(chart_key) and clicked in names:
             st.session_state["explain_pick"] = clicked
         seen[chart_key] = clicked
     selected_row = st.session_state["explain_pick"]
 
-    def scatter_with_selection(frame, x, y, title, key, labels, diagonal=False):
+    def scatter_with_selection(frame, x, y, title, key, labels, diagonal=False, guides=None):
         fig = px.scatter(
             frame, x=x, y=y,
             color="abs_error",
@@ -395,6 +408,12 @@ def render_explainers():
         if diagonal:
             hi = max(frame[x].max(), frame[y].max())
             fig.add_shape(type="line", x0=0, y0=0, x1=hi, y1=hi, line=dict(color="gray", dash="dash"))
+        for axis, value in (guides or {}).items():
+            # drawn in data coordinates on purpose: add_vline / add_hline place the line against the
+            # paper, and Streamlit then redraws the whole chart on every rerun instead of reusing it
+            span = (dict(x0=value, x1=value, y0=frame[y].min(), y1=frame[y].max()) if axis == "x"
+                    else dict(x0=frame[x].min(), x1=frame[x].max(), y0=value, y1=value))
+            fig.add_shape(type="line", line=dict(color="gray", dash="dash"), **span)
         if selected_row in set(frame["row_index"]):
             row = frame.loc[frame["row_index"] == selected_row].iloc[0]
             fig.add_trace(go.Scatter(
@@ -424,6 +443,43 @@ def render_explainers():
             diagonal=True,
         )
 
+    if stability is not None and scored["rank_agreement"].notna().any():
+        stab = scored[scored["rank_agreement"].notna()]
+        rank_chance = stab["rank_chance"].mean()
+        overlap_chance = stab["top_overlap_chance"].mean()
+
+        st.subheader("Repeated-run stability", help=f"""
+GNNExplainer **learns** its mask from random starting values, so two runs need not agree.
+The masks of {len(stab)} molecules were learned again with the seeds {seeds}, everything else unchanged.
+
+- **Rank agreement** asks whether the runs put the atoms in the same order.
+- **Overlap** asks whether the runs would hand the same atoms to the fidelity test.
+- The dashed lines are what uniform random scores give, so they mark agreement by chance.
+
+Points far above the horizontal line but left of the vertical one are molecules where the
+broad ranking is reproducible while the exact selection of top atoms is not.
+""")
+        s1, s2, s3 = st.columns(3)
+        s1.metric("Rank agreement", f"{stab['rank_agreement'].mean():.3f}",
+                  delta=f"{stab['rank_agreement'].mean() - rank_chance:+.3f} vs chance",
+                  help="Mean rank correlation of the atom scores between two runs. Larger is better.")
+        s2.metric(f"Overlap of the top {percent}% atoms", f"{stab['top_overlap'].mean():.3f}",
+                  delta=f"{stab['top_overlap'].mean() - overlap_chance:+.3f} vs chance",
+                  help="How often two runs select the same atoms for the fidelity test. Larger is better.")
+        s3.metric("Fidelity+ spread over the seeds", f"{stab['fid_plus_sd'].mean():.3f}",
+                  help="Standard deviation of Fidelity+ across the seeds, in log S. Smaller is better.")
+
+        stab_l, _ = st.columns([1, 1])
+        with stab_l:
+            scatter_with_selection(
+                stab, "top_overlap", "rank_agreement",
+                "Agreement between two runs (dashed = unrelated scores)",
+                key="explain_stability",
+                labels={"top_overlap": f"overlap of the top {percent}% atoms",
+                        "rank_agreement": "rank agreement"},
+                guides={"x": overlap_chance, "y": rank_chance},
+            )
+
     st.subheader("Prediction error against the explanation")
     y_names = {"fid_plus": "Fidelity+", "fid_minus": "Fidelity−"}
     left, right = st.columns([1, 1])
@@ -439,6 +495,8 @@ def render_explainers():
     with right:
         show_cols = ["name", "split", "n_atoms", "measured", "predicted", "error", "abs_error",
                      "fid_plus", "fid_plus_random", "fid_minus", "fid_minus_random", "mask_residual"]
+        if stability is not None:
+            show_cols += ["rank_agreement", "top_overlap"]
         st.dataframe(table[show_cols].round(3), hide_index=True, width="stretch", height=420)
 
     st.selectbox("Or pick an explained molecule from the table", options=list(names),
@@ -469,6 +527,11 @@ def render_explainers():
                  f"prediction changes by {row['fid_plus_signed']:+.3f} when the top atoms are masked")
         st.write(f"Fidelity−: **{row['fid_minus']:.3f}** (random atoms: {row['fid_minus_random']:.3f}), "
                  f"prediction changes by {row['fid_minus_signed']:+.3f} when only the top atoms are kept")
+        if stability is not None and pd.notna(row.get("rank_agreement")):
+            st.write(f"Over the seeds {seeds}: rank agreement **{row['rank_agreement']:.3f}** "
+                     f"(chance {row['rank_chance']:+.3f}), overlap of the top atoms "
+                     f"**{row['top_overlap']:.3f}** (chance {row['top_overlap_chance']:.3f}), "
+                     f"Fidelity+ {row['fid_plus_mean']:.3f} ± {row['fid_plus_sd']:.3f} log S")
 
         atom_cols = ["atom_idx", "element", "n_hydrogens", "formal_charge", "score", "in_top20",
                      "element_score", "hydrogen_score", "charge_score"]
